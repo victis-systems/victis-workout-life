@@ -1,5 +1,19 @@
 // Workout Life specifics: how to open it, how to move around, and sample data.
+const fs = require('fs');
+const path = require('path');
 const { openApp, seedStorage } = require('./fixtures');
+
+// The UI review fixes (PR "Workout Life: fixes from the UI review") change the
+// screens: a whole-app PIN lock, a three-section Settings, no streak card before
+// the first log, and a backup that carries movements and session notes. The
+// tests run against either build of index.html. Known-bug notes are marked
+// test.fail(!UI_FIXES, ...) so they flip to normal tests once those fixes land.
+const UI_FIXES = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8').includes('function WlAppLock(');
+
+// The sections the Settings sheet shows in each build.
+const SETTINGS_SECTIONS = UI_FIXES
+  ? ['👤 General', '🔒 Privacy', '💾 Data']
+  : ['👤 General', '🥗 Nutrition', '✂️ Training', '🔒 Privacy', '💾 Data'];
 
 // Storage keys that hold the user's training. These are what a backup must keep.
 const WORKOUT_KEYS = ['ft_workouts'];
@@ -56,11 +70,28 @@ async function start(page, data = {}) {
 /** Log today's movement through the Workout screen's own card. */
 async function logMovement(page, { type = 'Lift', minutes, feel } = {}) {
   await page.getByRole('button', { name: new RegExp(`^\\S+ ${type}$`) }).click();
-  if (minutes) await page.getByPlaceholder('Minutes (optional)').fill(String(minutes));
+  if (minutes) await minutesBox(page).fill(String(minutes));
   if (feel) await page.getByRole('button', { name: feel, exact: true }).click();
   await page.getByRole('button', { name: `Log ${type}` }).click();
   await page.waitForTimeout(400);
   await dismissBadges(page);
+}
+
+/** The minutes box on the "Log today's movement" card. */
+function minutesBox(page) {
+  return UI_FIXES ? page.getByLabel('Minutes', { exact: true }) : page.getByPlaceholder('Minutes (optional)');
+}
+
+/** The Session Notes text box. */
+function notesBox(page) {
+  return UI_FIXES ? page.getByLabel('Session note') : page.locator('input, textarea').first();
+}
+
+/** Write a session note and save it. */
+async function saveNote(page, text) {
+  await notesBox(page).fill(text);
+  await page.getByRole('button', { name: 'Save', exact: true }).last().click();
+  await page.waitForTimeout(150);
 }
 
 /** Tap a button by its visible text without waiting for scroll-into-view to settle. */
@@ -72,7 +103,7 @@ async function tap(page, text) {
 /** Open the profile and settings sheet (the first gear in the header). */
 async function openSettings(page) {
   await page.locator('button', { hasText: '⚙' }).first().click();
-  await page.getByText('Your Profile').waitFor();
+  await page.getByRole('button', { name: '💾 Data' }).waitFor();
 }
 
 /** Open the Data sheet from settings (backup, restore and CSV files). */
@@ -83,4 +114,4 @@ async function openDataSheet(page, which = 'export') {
   await page.getByText(which === 'import' ? /Import from ZIP/ : /Backup as ZIP/).first().waitFor();
 }
 
-module.exports = { WORKOUT_KEYS, MOVEMENTS, STRENGTH, CARDIO, SAMPLE, RAW, start, open, dismissBadges, logMovement, tap, openSettings, openDataSheet };
+module.exports = { UI_FIXES, SETTINGS_SECTIONS, minutesBox, notesBox, saveNote, WORKOUT_KEYS, MOVEMENTS, STRENGTH, CARDIO, SAMPLE, RAW, start, open, dismissBadges, logMovement, tap, openSettings, openDataSheet };

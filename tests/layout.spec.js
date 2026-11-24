@@ -1,6 +1,6 @@
 // Nothing on a screen should be wider than the phone, so the page never scrolls sideways.
 const { test, expect } = require('./fixtures');
-const { SAMPLE, start, tap, openSettings, openDataSheet } = require('./app');
+const { UI_FIXES, SAMPLE, start, tap, openSettings, openDataSheet } = require('./app');
 
 async function sidewaysOverflow(page) {
   return page.evaluate(() => {
@@ -38,7 +38,7 @@ for (const [label, data] of Object.entries(DATASETS)) {
       // Found by this suite on 2026-11-24: until a movement is logged for today, the
       // "Log today's movement" card's row (minutes box + Good/Okay/Tough) is about
       // 6px wider than a 390px phone, so every screen scrolls sideways.
-      test.fail(!label.includes('logged today'), 'Known bug: the minutes box and Good/Okay/Tough row in "Log today\'s movement" overflows the phone width. Remove this line when the fix lands.');
+      test.fail(!UI_FIXES && !label.includes('logged today'), 'Known bug: the minutes box and Good/Okay/Tough row in "Log today\'s movement" overflows the phone width. Remove this line when the fix lands.');
       await start(page, data);
       await open(page);
       await page.waitForTimeout(300);

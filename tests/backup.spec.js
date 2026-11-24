@@ -1,6 +1,6 @@
 // Back up, wipe the phone, restore: everything must come back.
 const { test, expect, seedStorage, readStorage, settle, missing } = require('./fixtures');
-const { SAMPLE, MOVEMENTS, STRENGTH, CARDIO, RAW, start, open, openDataSheet } = require('./app');
+const { UI_FIXES, SAMPLE, MOVEMENTS, STRENGTH, CARDIO, RAW, start, open, openDataSheet } = require('./app');
 
 /** Make a backup through the app's own Backup button and return the file's path. */
 async function makeBackup(page, testInfo) {
@@ -22,7 +22,7 @@ async function importZip(page, file) {
     page.getByText(/Import from ZIP/).first().click(),
   ]);
   await chooser.setFiles(file);
-  await expect(page.getByText(/✓ strength|imported/i).first()).toBeVisible();
+  await expect(page.getByText(/✓ (strength|movements|session notes)|imported/i).first()).toBeVisible();
   await settle(page, 600);
 }
 
@@ -70,28 +70,28 @@ test('backup then restore keeps the basics of every strength set', async ({ page
 });
 
 test('backup then restore brings back every strength set whole', async ({ page }, testInfo) => {
-  test.fail(true, 'Known bug: strength.csv exports Category, Machine, Left, Right and Note, but the ZIP import (the strength branch next to loadAsync in index.html) only reads date, exercise, sets, reps, weight and rest, so machineCategory, machine, leftWeight, rightWeight and note are lost. Remove this line when the fix lands.');
+  test.fail(!UI_FIXES, 'Known bug: strength.csv exports Category, Machine, Left, Right and Note, but the ZIP import (the strength branch next to loadAsync in index.html) only reads date, exercise, sets, reps, weight and rest, so machineCategory, machine, leftWeight, rightWeight and note are lost. Remove this line when the fix lands.');
   const strength = STRENGTH.map(({ id, ...rest }) => rest); // ids are not in the backup
   const problems = await roundTrip(page, testInfo, strength);
   expect(problems, problems.join('\n')).toEqual([]);
 });
 
 test('backup then restore brings back every cardio session whole', async ({ page }, testInfo) => {
-  test.fail(true, 'Known bug (found by this suite): cardio.csv exports Sub-type, but the ZIP import (the cardio branch next to loadAsync in index.html) never reads it, so cardioSubType is lost. Remove this line when the fix lands.');
+  test.fail(!UI_FIXES, 'Known bug (found by this suite): cardio.csv exports Sub-type, but the ZIP import (the cardio branch next to loadAsync in index.html) never reads it, so cardioSubType is lost. Remove this line when the fix lands.');
   const cardio = CARDIO.map(({ id, ...rest }) => rest);
   const problems = await roundTrip(page, testInfo, cardio);
   expect(problems, problems.join('\n')).toEqual([]);
 });
 
 test('backup then restore brings back the movements logged in Workout Life', async ({ page }, testInfo) => {
-  test.fail(true, 'Known bug (found by this suite): the ZIP backup (search "VictisBackup_" in index.html) only writes entries whose type is "strength" or "cardio", but Workout Life\'s own "Log today\'s movement" card saves type "lift", "walk", "run" and so on, so none of them is in the backup. Remove this line when the fix lands.');
+  test.fail(!UI_FIXES, 'Known bug (found by this suite): the ZIP backup (search "VictisBackup_" in index.html) only writes entries whose type is "strength" or "cardio", but Workout Life\'s own "Log today\'s movement" card saves type "lift", "walk", "run" and so on, so none of them is in the backup. Remove this line when the fix lands.');
   const movements = MOVEMENTS.map(({ id, ...rest }) => rest);
   const problems = await roundTrip(page, testInfo, movements);
   expect(problems, problems.join('\n')).toEqual([]);
 });
 
 test('backup then restore brings back session notes', async ({ page }, testInfo) => {
-  test.fail(true, 'Known bug (found by this suite): session notes (storage key vs_workout_notes_general) are not in the ZIP backup at all. Remove this line when the fix lands.');
+  test.fail(!UI_FIXES, 'Known bug (found by this suite): session notes (storage key vs_workout_notes_general) are not in the ZIP backup at all. Remove this line when the fix lands.');
   const notes = [{ text: 'Go lighter on squats', date: '2026-11-20', time: '06:15 PM' }];
   await start(page, { ...SAMPLE });
   await page.evaluate((n) => localStorage.setItem('vs_workout_notes_general', JSON.stringify(n)), notes);

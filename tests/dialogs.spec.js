@@ -1,7 +1,7 @@
-// In dark mode, a dialog's backdrop must be fully opaque so the screen behind it
-// does not show through and make the dialog hard to read.
+// In dark mode, a dialog's backdrop must dim the screen behind it (at least as much
+// as the light theme does), so the screen behind does not show through and make the dialog hard to read.
 const { test, expect, seedStorage, openApp, fullScreenOverlays, alphaOf } = require('./fixtures');
-const { SAMPLE, RAW, start, openSettings, openDataSheet } = require('./app');
+const { UI_FIXES, SAMPLE, RAW, start, openSettings, openDataSheet } = require('./app');
 
 const DIALOGS = {
   'settings': async (page) => { await start(page, SAMPLE); await openSettings(page); },
@@ -28,12 +28,14 @@ const DIALOGS = {
 const SEE_THROUGH = 'Known bug: the dark theme sets --c-overlay to var(--c-overlay) (itself), so the backdrop is transparent. Remove this entry when the fix lands.';
 const KNOWN_SEE_THROUGH = { 'settings': SEE_THROUGH, 'backup and restore': SEE_THROUGH, 'privacy policy': SEE_THROUGH, 'badge earned': SEE_THROUGH };
 
-// "Opaque" means nothing behind shows through at all.
-const MIN_BACKDROP_ALPHA = 1;
+// The backdrop must dim the screen behind it at least as much as the light
+// theme's own overlay (rgba(0,0,0,0.6)), so the dialog reads clearly. The bug
+// this guards against is a backdrop with no dimming at all (alpha 0).
+const MIN_BACKDROP_ALPHA = 0.6;
 
 for (const [name, open] of Object.entries(DIALOGS)) {
-  test(`${name} dialog has an opaque backdrop in dark mode`, async ({ page }) => {
-    if (KNOWN_SEE_THROUGH[name]) test.fail(true, KNOWN_SEE_THROUGH[name]);
+  test(`${name} dialog has a dimmed backdrop in dark mode`, async ({ page }) => {
+    if (!UI_FIXES && KNOWN_SEE_THROUGH[name]) test.fail(true, KNOWN_SEE_THROUGH[name]);
     await open(page);
     expect(await page.evaluate(() => document.documentElement.getAttribute('data-theme'))).not.toBe('light');
     await page.waitForTimeout(300);

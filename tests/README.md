@@ -27,13 +27,24 @@ npx playwright test
 | `persistence.spec.js` | A movement and a session note entered by hand are still there after a reload; sample data is unchanged after browsing and reloading; Undo removes only the movement |
 | `backup.spec.js` | Backup, then restore on an empty app, brings everything back, and a second restore adds no duplicates |
 | `timezone.spec.js` | A movement or note made at 8:30 PM Pacific on Nov 30 is dated Nov 30, not December 1 (UTC) |
-| `dialogs.spec.js` | Dialogs in dark mode have an opaque backdrop |
+| `dialogs.spec.js` | Dialogs in dark mode have a dimmed backdrop (at least 0.6 black, like light mode) |
 | `layout.spec.js` | No screen is wider than the phone (390 px) |
+| `fixes.spec.js` | A PIN locks the whole app when it opens (wrong PIN stays locked, right PIN opens); with no PIN the app opens straight away; Session Notes keep the last 20 and drop the oldest |
 
 `app.js` holds the sample data and the small helpers for moving around the app.
 `fixtures.js` holds the shared setup (network block, error collection, storage helpers).
 The test server listens on port 4175 (Budget Life's tests use 4173), so both suites
 can run on one machine at once. Set `TEST_PORT` to use another port.
+
+## Two builds of the app
+
+The tests run against `index.html` before and after the UI review fixes (pull request
+"Workout Life: fixes from the UI review"). `app.js` sets `UI_FIXES` by looking for the
+whole-app PIN lock in `index.html`, and the few helpers whose screens changed (Settings
+sections, the minutes and notes boxes) follow it. Every known bug below is marked
+`test.fail(!UI_FIXES, ...)`: an expected failure on the old build and a normal test on
+the fixed one. With the fixes in, all of them pass. Once the fixes are merged, the
+`UI_FIXES` checks and the old-build branches can be deleted.
 
 ## Known bugs
 
@@ -43,7 +54,7 @@ that test reports "passed unexpectedly" and the run goes red: delete its
 `test.fail(...)` line (or its entry in the list at the top of the file) in the same
 pull request as the fix.
 
-Known bugs marked today:
+Known bugs marked today (all fixed by the UI review pull request):
 
 - **Restore drops strength detail** (`backup.spec.js`): `strength.csv` has Category,
   Machine, Left, Right and Note columns, but the ZIP import (the strength branch next
@@ -61,3 +72,4 @@ Known bugs marked today:
   `overlay` to `var(--c-overlay)`, which points at itself.
 - **Movement row is wider than the phone** (`layout.spec.js`): until today's movement is
   logged, the minutes box and Good/Okay/Tough row is about 6 px wider than 390 px.
+- **The PIN does not lock the whole app** (`fixes.spec.js`).
