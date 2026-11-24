@@ -1,6 +1,6 @@
 // Every screen opens without an error, with no data and with sample data.
 const { test, expect } = require('./fixtures');
-const { UI_FIXES, SETTINGS_SECTIONS, SAMPLE, start, tap, openSettings, openDataSheet } = require('./app');
+const { UI_FIXES, STREAK_LABEL, SETTINGS_SECTIONS, SAMPLE, start, tap, openSettings, openDataSheet } = require('./app');
 
 const DATASETS = { empty: {}, 'sample data': SAMPLE };
 
@@ -17,8 +17,8 @@ for (const [label, data] of Object.entries(DATASETS)) {
       await expect(page.getByText('📝 Session Notes')).toBeVisible();
       await expect(page.getByText('⏱ Circuit Timer')).toBeVisible();
       // After the UI review fixes the streak card stays hidden until the first log.
-      if (UI_FIXES && !data.ft_workouts) await expect(page.getByText('day streak')).toHaveCount(0);
-      else await expect(page.getByText('day streak')).toBeVisible();
+      if (UI_FIXES && !data.ft_workouts) await expect(page.getByText(STREAK_LABEL)).toHaveCount(0);
+      else await expect(page.getByText(STREAK_LABEL)).toBeVisible();
       await expect(page.getByText("Log today's movement")).toBeVisible();
       await tap(page, /recent history/);
       await expect(page.getByRole('button', { name: /Hide recent history/ })).toBeVisible();

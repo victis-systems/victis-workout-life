@@ -114,4 +114,7 @@ async function openDataSheet(page, which = 'export') {
   await page.getByText(which === 'import' ? /Import from ZIP/ : /Backup as ZIP/).first().waitFor();
 }
 
-module.exports = { UI_FIXES, SETTINGS_SECTIONS, minutesBox, notesBox, saveNote, WORKOUT_KEYS, MOVEMENTS, STRENGTH, CARDIO, SAMPLE, RAW, start, open, dismissBadges, logMovement, tap, openSettings, openDataSheet };
+/** The words under the streak number: they change with the count on the fixed build. */
+const STREAK_LABEL = /^(day streak|days in a row|Log today to start a streak)$/;
+
+module.exports = { UI_FIXES, STREAK_LABEL, SETTINGS_SECTIONS, minutesBox, notesBox, saveNote, WORKOUT_KEYS, MOVEMENTS, STRENGTH, CARDIO, SAMPLE, RAW, start, open, dismissBadges, logMovement, tap, openSettings, openDataSheet };

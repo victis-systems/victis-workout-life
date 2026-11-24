@@ -1,7 +1,7 @@
 // Something done in the evening in a US time zone belongs to that local day,
 // not to the next one (which is where UTC already is).
 const { test, expect, readStorage, settle } = require('./fixtures');
-const { start, logMovement, notesBox } = require('./app');
+const { STREAK_LABEL, start, logMovement, notesBox } = require('./app');
 
 // 8:30 PM on Monday, November 30 in Los Angeles is already December 1 in UTC.
 const EVENING_LAST_DAY = new Date('2026-12-01T04:30:00Z');
@@ -44,5 +44,5 @@ test('on the evening of Nov 30, a movement logged that day counts as today and k
   });
   await expect(page.getByText('Logged today')).toBeVisible();
   await expect(page.getByText('Lift logged')).toBeVisible();
-  await expect(page.getByText('day streak').locator('..')).toContainText('2');
+  await expect(page.getByText(STREAK_LABEL).locator('..')).toContainText('2');
 });
