@@ -10,6 +10,18 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="/manifest.json" />
+  <style>
+    /* Android "largest text" (font size 200%): keep every screen inside the phone's width. Only applies when the text is enlarged. */
+    .wl-big-text body{overflow-wrap:break-word}
+    .wl-big-text input,.wl-big-text select,.wl-big-text textarea,.wl-big-text button{max-width:100%;box-sizing:border-box}
+    .wl-big-text input,.wl-big-text select,.wl-big-text textarea{min-width:0}
+    .wl-big-text [style*="display: flex"]:not([style*="flex-direction: column"]):not([style*="flex-wrap"]){flex-wrap:wrap}
+    .wl-big-text [style*="display: grid"]{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+    .wl-big-text [style*="white-space: nowrap"]{white-space:normal!important}
+  </style>
+  <script>
+    (function(){function check(){try{var r=document.documentElement,f=parseFloat(getComputedStyle(r).fontSize)||16;r.classList.toggle("wl-big-text",f>=20);}catch(e){}}check();addEventListener("resize",check);document.addEventListener("visibilitychange",check);})();
+  </script>
 </head>
 <body style="margin:0;background:#0a0a0f;">
 <div id="root"><div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#9a9ab0;font:15px -apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;"><div style="font-size:22px;font-weight:700;color:#e8e8f0;">Workout Life</div><div>Loading…</div></div></div>
