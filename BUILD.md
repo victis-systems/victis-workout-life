@@ -73,7 +73,7 @@ Before each new upload, raise `versionCode` (by 1) and `versionName` in `android
 - **Data** is kept in the app's private storage on the phone. Google cloud backup is turned off for the app, so nothing leaves the phone. A direct phone-to-phone transfer when setting up a new phone still carries it over. Data from the website does not move into the app on its own: use the app's backup export and import.
 - **Back button.** It goes back if there is somewhere to go back to, and otherwise sends the app to the background. The page can handle it first by listening for the `victisandroidback` event and calling `preventDefault()`.
 - **Unsaved typing.** Android may close the app while it is in the background. Whatever the person had typed and not saved yet is kept on the phone when the app goes to the background and put back into the same box when the app opens again (password and PIN boxes excepted; a draft is dropped after six hours).
-- **TalkBack.** Buttons that show only a symbol (the gear, the bin, a cross) get a spoken name such as "Settings", "Delete" or "Close". Proper labels in `index.html` would be better; this covers the gap.
+- **TalkBack.** Buttons that show only a symbol (the gear, the bin, a cross, a plus, the microphone) get a spoken name such as "Settings", "Delete", "Close", "Add" or "Voice entry". Proper labels in `index.html` would be better; this covers the gap.
 - The website's service worker (`sw.js`) is not used in the app.
 
 ## For the Play Console
