@@ -13,10 +13,10 @@ It is built from Victis Life's code and shows only the Workout tab (`window.VICT
 
 ## Existing network calls
 
-This feature contacts an outside service today. Do not add to this list without the owner's explicit approval.
+None. Do not add any without the owner's explicit approval.
 
-- Spreadsheet and zip features download their libraries from `cdnjs.cloudflare.com` when used.
+- The backup zip tool ships with the app as `jszip.min.js` (JSZip 3.10.2, MIT), so backup and restore work offline and download nothing.
 
 ## Removed code
 
-Firebase sign-in, cloud sync, cloud account delete, Remote Config, the coach's Firebase server call, and the mailing-list signup were removed from `index.html`. Do not add them back. Some coach labels and settings remain, but nothing calls a coach server.
+Firebase sign-in, cloud sync, cloud account delete, Remote Config, the coach's Firebase server call, and the mailing-list signup were removed from `index.html`. Do not add them back. The coach, food, budget and nutrition code that the Workout tab never used has also been removed.
