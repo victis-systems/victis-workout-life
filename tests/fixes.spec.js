@@ -2,7 +2,7 @@
 // failure on a build without them), the wait after 5 wrong PINs, Undo for a
 // deleted note, and Session Notes that keep only the last 20.
 const { test, expect, readStorage, settle } = require('./fixtures');
-const { UI_FIXES, start, open, openSettings, openDataSheet, saveNote } = require('./app');
+const { UI_FIXES, SAMPLE, start, open, tap, logMovement, openSettings, openDataSheet, saveNote } = require('./app');
 
 const PIN = '2468';
 
@@ -144,5 +144,34 @@ test('a damaged backup restores only its good entries and the app keeps working'
   expect(ids, JSON.stringify(workouts)).toContain(9001);
   for (const bad of [9002, 9003, 9004]) expect(ids).not.toContain(bad);
   await expect(page.getByText("Log today's movement")).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('a movement logged for yesterday at 8:30 PM is dated the local yesterday', async ({ page, errors }) => {
+  test.fail(!UI_FIXES, 'Known gap before the UI review fixes: there is no way to log a movement for yesterday. Remove this line when the fix lands.');
+  // 8:30 PM Pacific on Dec 1 is already Dec 2 in UTC, so a UTC "yesterday" would be Dec 1.
+  await page.clock.install({ time: new Date('2026-12-02T04:30:00Z') });
+  await start(page);
+  await page.getByRole('button', { name: 'Yesterday', exact: true }).click({ timeout: 5000 });
+  await logMovement(page, { type: 'Walk', minutes: 20 });
+  const { ft_workouts: workouts } = await readStorage(page, ['ft_workouts']);
+  const walk = (workouts || []).find((w) => w.type === 'walk');
+  expect(walk, JSON.stringify(workouts)).toBeTruthy();
+  expect(walk.date).toBe('2026-11-30');
+  expect(errors).toEqual([]);
+});
+
+test('a past entry deleted from history can be brought back with Undo', async ({ page, errors }) => {
+  test.fail(!UI_FIXES, 'Known gap before the UI review fixes: past entries cannot be deleted from history. Remove this line when the fix lands.');
+  await start(page, SAMPLE);
+  const before = (await readStorage(page, ['ft_workouts'])).ft_workouts.length;
+  await tap(page, /Show recent history/);
+  await page.getByRole('button', { name: /^Delete / }).first().click({ timeout: 5000 });
+  await expect(page.getByRole('status').filter({ hasText: 'Entry deleted.' })).toBeVisible();
+  await settle(page);
+  expect((await readStorage(page, ['ft_workouts'])).ft_workouts).toHaveLength(before - 1);
+  await page.getByRole('status').getByRole('button', { name: 'Undo' }).click();
+  await settle(page);
+  expect((await readStorage(page, ['ft_workouts'])).ft_workouts).toHaveLength(before);
   expect(errors).toEqual([]);
 });
