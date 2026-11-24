@@ -1,6 +1,8 @@
 // A PIN that locks the whole app (added by the UI review fixes; an expected
-// failure on a build without them), the wait after 5 wrong PINs, Undo for a
-// deleted note, and Session Notes that keep only the last 20.
+// failure on a build without them), the wait after 5 wrong PINs, Session Notes
+// that keep only the last 20, and a damaged backup that restores safely.
+// Note Undo, logging for yesterday, deleting history rows and the backup
+// reminder were taken out of Workout Life (fixes only) and are not tested here.
 const { test, expect, readStorage, seedStorage, settle } = require('./fixtures');
 const { UI_FIXES, SAMPLE, RAW, start, open, tap, logMovement, openSettings, openDataSheet, saveNote } = require('./app');
 
@@ -94,22 +96,6 @@ test('five wrong PINs make you wait 30 seconds, even after reopening', async ({ 
   expect(errors).toEqual([]);
 });
 
-test('a deleted session note can be brought back with Undo', async ({ page, errors }) => {
-  test.fail(!UI_FIXES, 'Known gap before the UI review fixes: deleting a note cannot be undone. Remove this line when the fix lands.');
-  await start(page);
-  await saveNote(page, 'Felt strong on squats');
-  await page.getByRole('button', { name: 'Delete note' }).first().click({ timeout: 5000 });
-  await expect(page.getByRole('status').filter({ hasText: 'Note deleted.' })).toBeVisible();
-  let { vs_workout_notes_general: notes } = await readStorage(page, ['vs_workout_notes_general']);
-  expect((notes || []).map((n) => n.text)).not.toContain('Felt strong on squats');
-
-  await page.getByRole('status').getByRole('button', { name: 'Undo' }).click();
-  await settle(page);
-  ({ vs_workout_notes_general: notes } = await readStorage(page, ['vs_workout_notes_general']));
-  expect(notes.map((n) => n.text)).toContain('Felt strong on squats');
-  expect(errors).toEqual([]);
-});
-
 test('a damaged backup restores only its good entries and the app keeps working', async ({ page, errors }, testInfo) => {
   test.skip(!UI_FIXES, 'The JSON backup format exists only on the build with the UI review fixes.');
   const JSZip = require('jszip');
@@ -145,55 +131,4 @@ test('a damaged backup restores only its good entries and the app keeps working'
   for (const bad of [9002, 9003, 9004]) expect(ids).not.toContain(bad);
   await expect(page.getByText("Log today's movement")).toBeVisible();
   expect(errors).toEqual([]);
-});
-
-test('a movement logged for yesterday at 8:30 PM is dated the local yesterday', async ({ page, errors }) => {
-  test.fail(!UI_FIXES, 'Known gap before the UI review fixes: there is no way to log a movement for yesterday. Remove this line when the fix lands.');
-  // 8:30 PM Pacific on Dec 1 is already Dec 2 in UTC, so a UTC "yesterday" would be Dec 1.
-  await page.clock.install({ time: new Date('2026-12-02T04:30:00Z') });
-  await start(page);
-  await page.getByRole('button', { name: 'Yesterday', exact: true }).click({ timeout: 5000 });
-  await logMovement(page, { type: 'Walk', minutes: 20 });
-  const { ft_workouts: workouts } = await readStorage(page, ['ft_workouts']);
-  const walk = (workouts || []).find((w) => w.type === 'walk');
-  expect(walk, JSON.stringify(workouts)).toBeTruthy();
-  expect(walk.date).toBe('2026-11-30');
-  expect(errors).toEqual([]);
-});
-
-test('a past entry deleted from history can be brought back with Undo', async ({ page, errors }) => {
-  test.fail(!UI_FIXES, 'Known gap before the UI review fixes: past entries cannot be deleted from history. Remove this line when the fix lands.');
-  await start(page, SAMPLE);
-  const before = (await readStorage(page, ['ft_workouts'])).ft_workouts.length;
-  await tap(page, /Show recent history/);
-  await page.getByRole('button', { name: /^Delete / }).first().click({ timeout: 5000 });
-  await expect(page.getByRole('status').filter({ hasText: 'Entry deleted.' })).toBeVisible();
-  await settle(page);
-  expect((await readStorage(page, ['ft_workouts'])).ft_workouts).toHaveLength(before - 1);
-  await page.getByRole('status').getByRole('button', { name: 'Undo' }).click();
-  await settle(page);
-  expect((await readStorage(page, ['ft_workouts'])).ft_workouts).toHaveLength(before);
-  expect(errors).toEqual([]);
-});
-
-test.describe('back-up reminder', () => {
-  test.skip(!UI_FIXES, 'The reminder exists only on the build with the UI review fixes.');
-  const NOW = new Date('2026-11-24T20:00:00Z');
-  const tenWalks = Array.from({ length: 10 }, (_, i) => ({ id: 1795000000000 + i, date: `2026-11-${String(10 + i).padStart(2, '0')}`, type: 'walk', duration: 20, feel: 'good' }));
-  const daysAgo = (n) => String(NOW.getTime() - n * 864e5);
-
-  test('shows once the last backup is more than two weeks old', async ({ page }) => {
-    await page.clock.install({ time: NOW });
-    await seedStorage(page, { ft_workouts: tenWalks }, { ...RAW, wl_last_backup: daysAgo(15) });
-    await open(page);
-    await expect(page.getByRole('note').filter({ hasText: "It's been more than two weeks since your last backup." })).toBeVisible();
-  });
-
-  test('stays away after a recent backup', async ({ page }) => {
-    await page.clock.install({ time: NOW });
-    await seedStorage(page, { ft_workouts: tenWalks }, { ...RAW, wl_last_backup: daysAgo(3) });
-    await open(page);
-    await expect(page.getByText("Log today's movement")).toBeVisible();
-    await expect(page.getByText('Back up your log')).toHaveCount(0);
-  });
 });
