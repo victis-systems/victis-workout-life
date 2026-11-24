@@ -12,6 +12,11 @@ on:
       - ".github/workflows/device-checks.yml"
       - "android-app/web-extra/**"
   workflow_dispatch:
+    inputs:
+      page_branch:
+        description: "Check the page from this branch instead (for example a UI fix branch). Only index.html and the files beside it are taken; nothing is committed."
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -45,6 +50,15 @@ jobs:
       - uses: actions/checkout@v5
         with:
           ref: ${{ github.head_ref || github.ref_name }}
+      - name: Use the page from another branch
+        if: github.event_name == 'workflow_dispatch' && inputs.page_branch != ''
+        env:
+          PAGE_BRANCH: ${{ inputs.page_branch }}
+        run: |
+          git fetch --depth=1 origin "refs/heads/$PAGE_BRANCH"
+          git checkout FETCH_HEAD -- index.html
+          for f in $(git ls-tree --name-only FETCH_HEAD | grep -E '\.(js|css|json)$'); do git checkout FETCH_HEAD -- "$f"; done
+          echo "Checking the page from $PAGE_BRANCH ($(git rev-parse --short FETCH_HEAD))"
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
