@@ -2,7 +2,7 @@
 // failure on a build without them), the wait after 5 wrong PINs, Undo for a
 // deleted note, and Session Notes that keep only the last 20.
 const { test, expect, readStorage, settle } = require('./fixtures');
-const { UI_FIXES, start, open, openSettings, saveNote } = require('./app');
+const { UI_FIXES, start, open, openSettings, openDataSheet, saveNote } = require('./app');
 
 const PIN = '2468';
 
@@ -107,5 +107,42 @@ test('a deleted session note can be brought back with Undo', async ({ page, erro
   await settle(page);
   ({ vs_workout_notes_general: notes } = await readStorage(page, ['vs_workout_notes_general']));
   expect(notes.map((n) => n.text)).toContain('Felt strong on squats');
+  expect(errors).toEqual([]);
+});
+
+test('a damaged backup restores only its good entries and the app keeps working', async ({ page, errors }, testInfo) => {
+  test.skip(!UI_FIXES, 'The JSON backup format exists only on the build with the UI review fixes.');
+  const JSZip = require('jszip');
+  const fs = require('fs');
+  const good = { id: 9001, date: '2026-11-20', type: 'walk', duration: 30, feel: 'good' };
+  const zip = new JSZip();
+  zip.file('workouts.json', JSON.stringify([
+    good,
+    null,
+    'not an entry',
+    { id: 9002, date: 'yesterday', type: 'run', duration: 20 },
+    { id: 9003, date: '2026-11-21', type: 'lift', exercises: 'not a list' },
+    { id: 9004, date: '2026-11-22', type: { nested: true } },
+  ]));
+  zip.file('session_notes.json', 'this is not JSON {');
+  const file = testInfo.outputPath('damaged.zip');
+  fs.writeFileSync(file, await zip.generateAsync({ type: 'nodebuffer' }));
+
+  await start(page);
+  await openDataSheet(page, 'import');
+  const [chooser] = await Promise.all([
+    page.waitForEvent('filechooser'),
+    page.getByText(/Import from ZIP/).first().click(),
+  ]);
+  await chooser.setFiles(file);
+  await settle(page, 900);
+  await page.reload();
+  await open(page);
+
+  const { ft_workouts: workouts } = await readStorage(page, ['ft_workouts']);
+  const ids = (workouts || []).map((w) => w.id);
+  expect(ids, JSON.stringify(workouts)).toContain(9001);
+  for (const bad of [9002, 9003, 9004]) expect(ids).not.toContain(bad);
+  await expect(page.getByText("Log today's movement")).toBeVisible();
   expect(errors).toEqual([]);
 });
