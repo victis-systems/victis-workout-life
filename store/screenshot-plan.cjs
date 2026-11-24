@@ -28,11 +28,11 @@ module.exports = {
     };
   },
   shots: [
-    { name: "log", steps: [{ top: true }, { click: "Walk" }, { type: "Minutes (optional)", text: "30" }, { click: "Good" }, { scrollTo: "Log today" }] },
-    { name: "feel", steps: [{ click: "Tough" }, { scrollTo: "Minutes" }, { scroll: -250 }] },
+    { name: "log", steps: [{ top: true }, { click: "Walk" }, { type: "Minutes (optional)", text: "30" }, { click: "Good" }, { scrollTo: "Log today" }, { scroll: -110 }] },
+    { name: "logged", steps: [{ click: "Log Walk", wait: 2500 }, { scrollTo: "day streak" }, { scroll: -120 }] },
     { name: "timer", steps: [{ scrollTo: "Start Circuit" }, { scroll: -500 }, { click: "Start Circuit", wait: 4500 }] },
     { name: "notes", steps: [{ click: "Stop", wait: 1200 }, { scrollTo: "Session Notes" }, { scroll: -40 }] },
     { name: "history", steps: [{ click: "Show recent history", wait: 1500 }, { scrollTo: "Hide recent history" }, { scroll: -60 }] },
-    { name: "privacy", steps: [{ top: true }, { click: "\u2699", wait: 1800 }, { click: "Privacy", wait: 1500 }] }
+    { name: "privacy", steps: [{ top: true }, { click: "\u2699", wait: 1800 }, { click: "Privacy", nth: "last", wait: 1500 }] }
   ]
 };
