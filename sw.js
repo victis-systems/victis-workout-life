@@ -1,5 +1,5 @@
-const CACHE = "victis-workout-life-20261124_180000";
-const SHELL = ["./", "index.html", "manifest.json", "icon-192.png", "icon-512.png"];
+const CACHE = "victis-workout-life-20261124_2";
+const SHELL = ["./", "index.html", "manifest.json", "icon-192.png", "icon-512.png", "icon-maskable-512.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -40,7 +40,7 @@ self.addEventListener("fetch", (event) => {
   }
 
   const name = url.pathname.split("/").pop();
-  if (!["manifest.json", "icon-192.png", "icon-512.png"].includes(name)) return;
+  if (!["manifest.json", "icon-192.png", "icon-512.png", "icon-maskable-512.png"].includes(name)) return;
   event.respondWith(
     caches.match(name).then((hit) => hit || fetch(req))
   );
