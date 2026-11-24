@@ -25,6 +25,8 @@ cd android
 ./gradlew assembleDebug
 ```
 
+On Windows, type `gradlew.bat` instead of `./gradlew` (here and below).
+
 The APK is at `android-app/android/app/build/outputs/apk/debug/app-debug.apk`. Install it with `adb install -r app-debug.apk`, or open `android-app/android` in Android Studio and press Run.
 
 Run `npm run sync` again whenever `index.html` changes, so the app gets the new version.
