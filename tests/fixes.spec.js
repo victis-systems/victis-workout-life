@@ -1,5 +1,6 @@
 // A PIN that locks the whole app (added by the UI review fixes; an expected
-// failure on a build without them) and Session Notes that keep only the last 20.
+// failure on a build without them), the wait after 5 wrong PINs, Undo for a
+// deleted note, and Session Notes that keep only the last 20.
 const { test, expect, readStorage, settle } = require('./fixtures');
 const { UI_FIXES, start, open, openSettings, saveNote } = require('./app');
 
@@ -60,5 +61,51 @@ test('Session Notes keep the last 20 notes and drop the oldest', async ({ page, 
   expect(texts, JSON.stringify(texts)).toHaveLength(20);
   expect(texts).toContain('Note number 21');
   expect(texts).not.toContain('Note number 1');
+  expect(errors).toEqual([]);
+});
+
+test('five wrong PINs make you wait 30 seconds, even after reopening', async ({ page, errors }) => {
+  test.fail(!UI_FIXES, 'Known gap before the UI review fixes: there is no whole-app PIN lock to try. Remove this line when the fix lands.');
+  await page.clock.install({ time: new Date('2026-11-24T20:00:00Z') });
+  await start(page);
+  await setPin(page, PIN);
+  await page.reload();
+  await open(page);
+  const lock = page.getByRole('dialog', { name: 'Workout Life is locked' });
+  const box = lock.getByLabel('PIN');
+  await expect(lock).toBeVisible();
+  for (let i = 0; i < 5; i++) {
+    await box.fill('1357');
+    await box.press('Enter');
+  }
+  await expect(lock.getByRole('alert')).toContainText('Too many wrong tries. Wait 30 seconds');
+  await expect(box).toBeDisabled();
+
+  // Closing and opening the app does not reset the wait.
+  await page.reload();
+  await open(page);
+  await expect(lock).toBeVisible();
+  await expect(box).toBeDisabled();
+
+  await page.clock.fastForward(31000);
+  await expect(box).toBeEnabled();
+  await box.fill(PIN);
+  await expect(lock).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test('a deleted session note can be brought back with Undo', async ({ page, errors }) => {
+  test.fail(!UI_FIXES, 'Known gap before the UI review fixes: deleting a note cannot be undone. Remove this line when the fix lands.');
+  await start(page);
+  await saveNote(page, 'Felt strong on squats');
+  await page.getByRole('button', { name: 'Delete note' }).first().click({ timeout: 5000 });
+  await expect(page.getByRole('status').filter({ hasText: 'Note deleted.' })).toBeVisible();
+  let { vs_workout_notes_general: notes } = await readStorage(page, ['vs_workout_notes_general']);
+  expect((notes || []).map((n) => n.text)).not.toContain('Felt strong on squats');
+
+  await page.getByRole('status').getByRole('button', { name: 'Undo' }).click();
+  await settle(page);
+  ({ vs_workout_notes_general: notes } = await readStorage(page, ['vs_workout_notes_general']));
+  expect(notes.map((n) => n.text)).toContain('Felt strong on squats');
   expect(errors).toEqual([]);
 });

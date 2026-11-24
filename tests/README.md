@@ -29,7 +29,7 @@ npx playwright test
 | `timezone.spec.js` | A movement or note made at 8:30 PM Pacific on Nov 30 is dated Nov 30, not December 1 (UTC) |
 | `dialogs.spec.js` | Dialogs in dark mode have a dimmed backdrop (at least 0.6 black, like light mode) |
 | `layout.spec.js` | No screen is wider than the phone (390 px) |
-| `fixes.spec.js` | A PIN locks the whole app when it opens (wrong PIN stays locked, right PIN opens); with no PIN the app opens straight away; Session Notes keep the last 20 and drop the oldest |
+| `fixes.spec.js` | The whole-app PIN lock, the 30-second wait after 5 wrong PINs (it survives a reopen), Undo for a deleted session note, and Session Notes keeping the last 20 |
 
 `app.js` holds the sample data and the small helpers for moving around the app.
 `fixtures.js` holds the shared setup (network block, error collection, storage helpers).
