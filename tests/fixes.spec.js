@@ -1,8 +1,8 @@
 // A PIN that locks the whole app (added by the UI review fixes; an expected
 // failure on a build without them), the wait after 5 wrong PINs, Undo for a
 // deleted note, and Session Notes that keep only the last 20.
-const { test, expect, readStorage, settle } = require('./fixtures');
-const { UI_FIXES, SAMPLE, start, open, tap, logMovement, openSettings, openDataSheet, saveNote } = require('./app');
+const { test, expect, readStorage, seedStorage, settle } = require('./fixtures');
+const { UI_FIXES, SAMPLE, RAW, start, open, tap, logMovement, openSettings, openDataSheet, saveNote } = require('./app');
 
 const PIN = '2468';
 
@@ -174,4 +174,26 @@ test('a past entry deleted from history can be brought back with Undo', async ({
   await settle(page);
   expect((await readStorage(page, ['ft_workouts'])).ft_workouts).toHaveLength(before);
   expect(errors).toEqual([]);
+});
+
+test.describe('back-up reminder', () => {
+  test.skip(!UI_FIXES, 'The reminder exists only on the build with the UI review fixes.');
+  const NOW = new Date('2026-11-24T20:00:00Z');
+  const tenWalks = Array.from({ length: 10 }, (_, i) => ({ id: 1795000000000 + i, date: `2026-11-${String(10 + i).padStart(2, '0')}`, type: 'walk', duration: 20, feel: 'good' }));
+  const daysAgo = (n) => String(NOW.getTime() - n * 864e5);
+
+  test('shows once the last backup is more than two weeks old', async ({ page }) => {
+    await page.clock.install({ time: NOW });
+    await seedStorage(page, { ft_workouts: tenWalks }, { ...RAW, wl_last_backup: daysAgo(15) });
+    await open(page);
+    await expect(page.getByRole('note').filter({ hasText: "It's been more than two weeks since your last backup." })).toBeVisible();
+  });
+
+  test('stays away after a recent backup', async ({ page }) => {
+    await page.clock.install({ time: NOW });
+    await seedStorage(page, { ft_workouts: tenWalks }, { ...RAW, wl_last_backup: daysAgo(3) });
+    await open(page);
+    await expect(page.getByText("Log today's movement")).toBeVisible();
+    await expect(page.getByText('Back up your log')).toHaveCount(0);
+  });
 });
