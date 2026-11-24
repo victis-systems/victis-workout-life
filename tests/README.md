@@ -1,0 +1,63 @@
+# Tests
+
+Browser tests for this app. They open the real `index.html` in headless Chromium at
+phone width (390 px), in the America/Los_Angeles time zone, and never touch the
+internet: every request that is not to the local test server is blocked. The app
+downloads JSZip from cdnjs for backups, so the tests hand it the copy in
+`node_modules` instead.
+
+Nothing here ships with the app. GitHub runs these on every pull request
+(`.github/workflows/tests.yml`).
+
+## Run them
+
+```
+npm ci
+npx playwright install chromium
+npx playwright test
+```
+
+`npx playwright test --ui` shows each step in a browser window.
+
+## What is covered
+
+| File | What it checks |
+| --- | --- |
+| `screens.spec.js` | The workout screen (session notes, circuit timer, movement log, history), every settings section, the data sheet and the privacy policy open with no console errors, empty and with sample data |
+| `persistence.spec.js` | A movement and a session note entered by hand are still there after a reload; sample data is unchanged after browsing and reloading; Undo removes only the movement |
+| `backup.spec.js` | Backup, then restore on an empty app, brings everything back, and a second restore adds no duplicates |
+| `timezone.spec.js` | A movement or note made at 8:30 PM Pacific on Nov 30 is dated Nov 30, not December 1 (UTC) |
+| `dialogs.spec.js` | Dialogs in dark mode have an opaque backdrop |
+| `layout.spec.js` | No screen is wider than the phone (390 px) |
+
+`app.js` holds the sample data and the small helpers for moving around the app.
+`fixtures.js` holds the shared setup (network block, error collection, storage helpers).
+The test server listens on port 4175 (Budget Life's tests use 4173), so both suites
+can run on one machine at once. Set `TEST_PORT` to use another port.
+
+## Known bugs
+
+Tests that hit a bug nobody has fixed yet are marked `test.fail(...)` with a note
+saying what is wrong. They count as passing while the bug is there. When a fix lands,
+that test reports "passed unexpectedly" and the run goes red: delete its
+`test.fail(...)` line (or its entry in the list at the top of the file) in the same
+pull request as the fix.
+
+Known bugs marked today:
+
+- **Restore drops strength detail** (`backup.spec.js`): `strength.csv` has Category,
+  Machine, Left, Right and Note columns, but the ZIP import (the strength branch next
+  to `loadAsync` in `index.html`) reads only date, exercise, sets, reps, weight and rest.
+- **Restore drops the cardio sub-type** (`backup.spec.js`): `cardio.csv` has Sub-type,
+  but the import never reads it.
+- **Backup leaves out Workout Life's own movements** (`backup.spec.js`): the ZIP
+  (search `VictisBackup_`) writes only entries of type `strength` or `cardio`, while the
+  "Log today's movement" card saves `lift`, `walk`, `run` and so on.
+- **Backup leaves out session notes** (`backup.spec.js`): `vs_workout_notes_general` is
+  not in the ZIP.
+- **Undo deletes more than the movement** (`persistence.spec.js`): it removes every
+  entry dated today, strength sets and cardio sessions included.
+- **Dark-mode backdrops are see-through** (`dialogs.spec.js`): the dark theme sets
+  `overlay` to `var(--c-overlay)`, which points at itself.
+- **Movement row is wider than the phone** (`layout.spec.js`): until today's movement is
+  logged, the minutes box and Good/Okay/Tough row is about 6 px wider than 390 px.
