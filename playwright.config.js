@@ -40,7 +40,8 @@ module.exports = defineConfig({
   webServer: {
     command: `node tests/server.js ${PORT}`,
     url: `http://127.0.0.1:${PORT}/index.html`,
-    reuseExistingServer: !process.env.CI,
+    // Never reuse a server already running: it could be another Life app's.
+    reuseExistingServer: false,
     timeout: 20_000,
   },
 });

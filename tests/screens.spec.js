@@ -4,6 +4,12 @@ const { SAMPLE, start, tap, openSettings, openDataSheet } = require('./app');
 
 const DATASETS = { empty: {}, 'sample data': SAMPLE };
 
+test('the app under test is Workout Life', async ({ page }) => {
+  await start(page);
+  expect(await page.evaluate(() => window.VICTIS_LIFE_TAB)).toBe(2);
+  expect(await page.title()).toMatch(/Workout Life/);
+});
+
 for (const [label, data] of Object.entries(DATASETS)) {
   test.describe(`screens (${label})`, () => {
     test('workout screen: notes, circuit timer, movement log and history', async ({ page, errors }) => {
