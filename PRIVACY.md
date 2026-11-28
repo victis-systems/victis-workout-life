@@ -1,6 +1,6 @@
 # Workout Life Privacy Policy
 
-Last updated: November 24, 2026
+Last updated: November 27, 2026
 
 Workout Life is a free Android app from Victis. This page explains what happens to the information you put into it. The short version: it stays on your phone.
 
@@ -29,9 +29,17 @@ Victis has no server that stores your data. Google Play gives every developer co
 
 ## No internet use
 
-Workout Life doesn't use the internet. The app isn't given permission to go online, and the tools it uses for backups and spreadsheet export are built into the app. The only time anything opens online is when you tap a link:
+The Android app doesn't use the internet. It isn't given permission to go online, and the tools it uses for backups and spreadsheet export are built into the app. The only time anything opens online is when you tap a link:
 
 - **Links you tap.** The Victis logo shows a link to Dollar Donation Club, an outside website. These open outside Workout Life, in your phone's browser. Once you're there, that site's own privacy policy applies.
+
+## The web version
+
+You can also open Workout Life in your phone's browser at https://workout.victis.systems/ and add it to your home screen. It's the same app.
+
+- **Getting the app.** The first time you open the page, and when an update is out, your browser downloads Workout Life's files from Victis's site, which Cloudflare hosts. Like any website, Cloudflare sees that request, including your IP address and the kind of browser you use. Victis doesn't turn on logs or visitor statistics for this site and keeps no record of who visits. Once it's loaded, the app works with no connection.
+- **Your data.** What you enter is saved only in your browser's storage on your phone, and isn't sent to Victis or anyone else. It's kept apart from the Android app, so the two don't share entries. Backups and exports are files your browser saves on your phone, and Victis never receives a copy.
+- **Deleting your data.** To erase everything from the web version, clear this site's data in your browser's settings. In Chrome that's Settings, then Site settings, then All sites, then workout.victis.systems, then Delete data. Removing the home-screen icon alone doesn't delete it.
 
 ## Your backups
 
