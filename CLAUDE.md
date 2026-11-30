@@ -7,7 +7,7 @@ It is built from Victis Life's code and shows only the Workout tab (`window.VICT
 ## Rules
 
 - **Android only.** Do not add iOS, desktop, or other platform targets.
-- **Web version.** The same files are also hosted at https://workout.victis.systems/ so Derek can open and install the app from his phone's browser: "I use the apps through website of PWA." `wrangler.toml`, `scripts/build-site.mjs` and `.github/workflows/deploy-web.yml` put it live from main. It's the same app, not another platform target, and hosting it adds no network call to the app.
+- **Web version.** The same files are also hosted at https://workout-life.victis.systems/ so Derek can open and install the app from his phone's browser: "I use the apps through website of PWA." `wrangler.toml`, `scripts/build-site.mjs` and `.github/workflows/deploy-web.yml` put it live from main. It's the same app, not another platform target, and hosting it adds no network call to the app.
 - **No analytics, ads SDKs, or tracking libraries** without the owner's explicit approval.
 - **All data stays on the device.** Do not add accounts, cloud sync, remote storage, or any feature that sends user data off the device.
 - **Secrets never go in the repo.** That includes signing keystores (`.jks`, `.keystore`), key passwords, `local.properties`, `.env` files, and API keys. Check staged files before every commit.
