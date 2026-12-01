@@ -1,0 +1,1 @@
+Simple movement log with a streak. No tracking. Works offline.
