@@ -1,22 +1,17 @@
-# Puts the web version of Workout Life live at https://workout-life.victis.systems/ every time main changes.
+# Puts the web version of Workout Life live at https://workout.victis.systems/ every time a merge into main passes its tests.
+# budget/workout.victis.systems sit behind the victis-gate Worker: this deploys behind the maintenance page,
+# and the app only goes public when Derek presses Launch on the Launch page in Victis Dev.
 # Needs two repository secrets: CLOUDFLARE_API_TOKEN (a token that can only
 # edit Workers) and CLOUDFLARE_ACCOUNT_ID. Until both are set, this skips
 # itself and does nothing.
 name: Deploy web version
 
 on:
-  push:
+  # Only after the Tests workflow has passed on main, so a failing merge never goes out.
+  workflow_run:
+    workflows: [Tests]
+    types: [completed]
     branches: [main]
-    paths:
-      - "index.html"
-      - "sw.js"
-      - "manifest.json"
-      - "*.png"
-      - "*.js"
-      - "*.json"
-      - "wrangler.toml"
-      - "scripts/build-site.mjs"
-      - ".github/workflows/deploy-web.yml"
   workflow_dispatch:
 
 permissions:
@@ -30,6 +25,7 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     env:
       HAS_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' }}
     steps:
@@ -39,6 +35,8 @@ jobs:
 
       - uses: actions/checkout@v5
         if: env.HAS_TOKEN == 'true'
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
       - uses: actions/setup-node@v5
         if: env.HAS_TOKEN == 'true'
