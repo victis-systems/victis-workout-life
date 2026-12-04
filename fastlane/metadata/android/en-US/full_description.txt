@@ -21,6 +21,10 @@ WHAT YOU DO IN IT
 • Lock the app with a PIN.
 • Save a backup file, then copy it to a computer or a memory card.
 
+WHAT MAKES IT DIFFERENT
+
+Based on a search of F-Droid's public library on 12/4/2026, we found no other exercise app that logs any movement in a tap, by minutes and how it felt, counts manual labor and a day on your feet as real activity, and adds a day streak, a circuit timer, short notes and a PIN lock. Workout Life does it in an app under 5 MB that asks for no permissions at all, not even internet. It collects no data, has no account and no tracking, uses no Google services, and runs no background service, so it doesn't drain your battery when it's closed.
+
 FREE
 
 Workout Life is free. There's nothing to buy and no subscription.
