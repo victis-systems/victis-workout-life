@@ -30,6 +30,7 @@ npx playwright test
 | `dialogs.spec.js` | Dialogs in dark mode have a dimmed backdrop (at least 0.6 black, like light mode) |
 | `layout.spec.js` | No screen is wider than the phone (390 px) |
 | `fixes.spec.js` | The whole-app PIN lock, the 30-second wait after 5 wrong PINs (it survives a reopen), Undo for a deleted session note, Session Notes keeping the last 20, a damaged backup restoring only its good entries without breaking the app, a movement logged for yesterday landing on the local yesterday, Undo for a past entry deleted from history, and the back-up reminder after two weeks |
+| `break-fix.spec.js` | Breaks found by attacking the app: damaged saved data no longer stops the app opening, wrong PINs typed without pressing Unlock (or before reopening the app) count towards the 5-try wait, the streak survives the nights the clocks change and an entry dated after today, two open copies of the web app don't wipe out each other's entries, and restore refuses a ZIP that unpacks far too big, works when a saved entry has no date, and leaves light mode alone |
 
 `app.js` holds the sample data and the small helpers for moving around the app.
 `fixtures.js` holds the shared setup (network block, error collection, storage helpers).
