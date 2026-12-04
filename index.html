@@ -8536,18 +8536,6 @@ function App() {
   const [why, setWhy] = useStorage("ft_why", "");
   const [wins, setWins] = useStorage("ft_wins", []);
   const [templates, setTemplates] = useStorage("ft_templates", []);
-  const [phasePhotoFront, setPhasePhotoFront] = useStorage(
-    "ft_photo_phase_front",
-    null,
-  );
-  const [phasePhotoSide, setPhasePhotoSide] = useStorage(
-    "ft_photo_phase_side",
-    null,
-  );
-  const [phasePhotoBack, setPhasePhotoBack] = useStorage(
-    "ft_photo_phase_back",
-    null,
-  );
   const [latestPhotoFront, setLatestPhotoFront] = useStorage(
     "ft_photo_latest_front",
     null,
@@ -8618,19 +8606,6 @@ function App() {
     window.addEventListener("victis_open_pro_profile", handler);
     return () => window.removeEventListener("victis_open_pro_profile", handler);
   }, []);
-  const prevActivePhaseId = React.useRef(null);
-  useEffect(() => {
-    const activeId = phases.find((p) => p.active)?.id || null;
-    if (
-      null !== prevActivePhaseId.current &&
-      activeId !== prevActivePhaseId.current
-    ) {
-      setPhasePhotoFront(null);
-      setPhasePhotoSide(null);
-      setPhasePhotoBack(null);
-    }
-    prevActivePhaseId.current = activeId;
-  }, [phases]);
   const [showPrivacyPopup, setShowPrivacyPopup] = useState(false);
   const [showVictisEgg, setShowVictisEgg] = useState(false);
   const [latestVersion, setLatestVersion] = useState(null);
