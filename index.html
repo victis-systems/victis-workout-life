@@ -1777,7 +1777,21 @@ function victisSaveFailed(key) {
     }, 9e3);
   } catch (e) {}
 }
-function useStorage(key, initial) {
+// Saved data of the wrong shape (damaged storage, an old version, another tab
+// mid-write) must not stop the app opening: keep the default instead, drop list
+// items that are empty, and let `clean` drop items the screens can't show.
+function victisStoredValue(raw, initial, clean) {
+  let v = JSON.parse(raw);
+  if (Array.isArray(initial)) {
+    if (!Array.isArray(v)) return undefined;
+    v = v.filter((x) => null != x);
+  } else if (initial && "object" === typeof initial) {
+    if (!v || "object" !== typeof v || Array.isArray(v)) return undefined;
+  } else if ("string" === typeof initial && "string" !== typeof v)
+    return undefined;
+  return clean ? clean(v) : v;
+}
+function useStorage(key, initial, clean) {
   const [val, setVal] = useState(initial);
   const keyRef = React.useRef(key);
   keyRef.current = key;
@@ -1785,9 +1799,22 @@ function useStorage(key, initial) {
     (async () => {
       try {
         const r = await window.storage.get(key);
-        r && setVal(JSON.parse(r.value));
+        if (!r) return;
+        const v = victisStoredValue(r.value, initial, clean);
+        void 0 !== v && setVal(v);
       } catch {}
     })();
+    // Another tab of the web app saved this key: take its version, so the next
+    // save here doesn't write over what was logged there.
+    const onOther = (e) => {
+      if (e.key !== key || null == e.newValue) return;
+      try {
+        const v = victisStoredValue(e.newValue, initial, clean);
+        void 0 !== v && setVal(v);
+      } catch {}
+    };
+    window.addEventListener("storage", onOther);
+    return () => window.removeEventListener("storage", onOther);
   }, [key]);
   const save = useCallback(async (v) => {
     setVal((prev) => {
@@ -1870,14 +1897,23 @@ function Workouts({
     ].sort((a, b) => b.localeCompare(a));
     let count = 0,
       d = new Date();
+    // The day before d by the calendar: 24 hours back lands on the wrong day
+    // around a daylight-saving change.
+    const dayBefore = (x) => {
+      const y = new Date(x);
+      y.setDate(y.getDate() - 1);
+      return y;
+    };
     for (const date of dates) {
+      // A day after today (the phone's clock was wrong when it was logged)
+      // doesn't end the streak.
+      if (date > todayStr) continue;
       const expected = ymdLocal(d);
       if (date === expected) {
         count++;
         d.setDate(d.getDate() - 1);
       } else {
-        if (0 !== count || date !== ymdLocal(new Date(d.getTime() - 864e5)))
-          break;
+        if (0 !== count || date !== ymdLocal(dayBefore(d))) break;
         d.setDate(d.getDate() - 1);
         count++;
         d.setDate(d.getDate() - 1);
@@ -5376,9 +5412,67 @@ function ExportModal({
                       });
                       return;
                     }
+                  // A Workout Life backup is small. Refuse a ZIP, or a file in
+                  // it that restore reads, far too big to be one (a zip bomb, or
+                  // the wrong ZIP) before it is unpacked into the phone's memory.
+                  const WL_MAX_ZIP = 50 * 1024 * 1024;
+                  const WL_MAX_ENTRY = 20 * 1024 * 1024;
+                  if (file.size > WL_MAX_ZIP) {
+                    setImportStatus({
+                      ok: false,
+                      msg: "That file is too big to be a Workout Life backup. Nothing was changed.",
+                    });
+                    return;
+                  }
                   try {
                     const zip = await window.JSZip.loadAsync(file);
+                    const tooBig = Object.values(zip.files).some(
+                      (f) =>
+                        !f.dir &&
+                        /(movements\.csv|workouts\.json|profile\.json|session_notes\.json)$/i.test(
+                          f.name,
+                        ) &&
+                        f._data &&
+                        f._data.uncompressedSize > WL_MAX_ENTRY,
+                    );
+                    if (tooBig) {
+                      setImportStatus({
+                        ok: false,
+                        msg: "That file is too big to be a Workout Life backup. Nothing was changed.",
+                      });
+                      return;
+                    }
                     const results = [];
+                    // Unpack a file as text, but stop at WL_MAX_ENTRY even if
+                    // the ZIP lied about its size; an oversized file is skipped.
+                    let wlSkippedBig = false;
+                    const readText = (entry) =>
+                      new Promise((resolve) => {
+                        const parts = [];
+                        let n = 0;
+                        let over = false;
+                        const st = entry.internalStream("string");
+                        st.on("data", (c) => {
+                          if (over) return;
+                          n += c.length;
+                          if (n > WL_MAX_ENTRY) {
+                            over = true;
+                            wlSkippedBig = true;
+                            st.pause();
+                            resolve("");
+                            return;
+                          }
+                          parts.push(c);
+                        })
+                          .on("error", () => {
+                            over || resolve("");
+                            over = true;
+                          })
+                          .on("end", () => {
+                            over || resolve(parts.join(""));
+                          })
+                          .resume();
+                      });
                     const wlHasFullLog = Object.keys(zip.files).some((f) =>
                       f.toLowerCase().endsWith("workouts.json"),
                     );
@@ -5402,7 +5496,7 @@ function ExportModal({
                         result.push(cur.trim());
                         return result;
                       };
-                      const headers = parseL(lines[0]);
+                      const headers = parseL(lines[0] || "");
                       return {
                         headers: headers,
                         h: headers.map((x) => x.toLowerCase().trim()),
@@ -5426,7 +5520,7 @@ function ExportModal({
                       if (name.endsWith("workouts.json")) {
                         try {
                           const incoming = JSON.parse(
-                            await zipEntry.async("text"),
+                            await readText(zipEntry),
                           );
                           if (Array.isArray(incoming)) {
                             const ok = incoming
@@ -5488,7 +5582,11 @@ function ExportModal({
                               return [
                                 ...(prev || []),
                                 ...ok.filter((n) => !ex.has(key(n))),
-                              ].sort((a, b) => a.date.localeCompare(b.date));
+                              ].sort((a, b) =>
+                                String(a.date || "").localeCompare(
+                                  String(b.date || ""),
+                                ),
+                              );
                             });
                             results.push(
                               "✓ movements: " + ok.length + " entries",
@@ -5499,7 +5597,7 @@ function ExportModal({
                       }
                       if (name.endsWith("profile.json")) {
                         try {
-                          const inc = JSON.parse(await zipEntry.async("text"));
+                          const inc = JSON.parse(await readText(zipEntry));
                           if (
                             inc &&
                             "object" === typeof inc &&
@@ -5516,7 +5614,8 @@ function ExportModal({
                               ),
                             );
                             setProfile((p) => ({ ...(p || {}), ...safe }));
-                            applyTheme(!!safe.lightMode);
+                            "lightMode" in safe &&
+                              applyTheme(!!safe.lightMode);
                             results.push("✓ settings restored");
                           }
                         } catch (e) {}
@@ -5525,7 +5624,7 @@ function ExportModal({
                       if (name.endsWith("session_notes.json")) {
                         try {
                           const incoming = JSON.parse(
-                            await zipEntry.async("text"),
+                            await readText(zipEntry),
                           );
                           if (Array.isArray(incoming)) {
                             let cur = [];
@@ -5537,6 +5636,7 @@ function ExportModal({
                                   ) || "[]",
                                 ) || [];
                             } catch (e) {}
+                            cur = wlCleanNotes(cur);
                             const seen = new Set(
                               cur.map(
                                 (n) =>
@@ -5592,7 +5692,7 @@ function ExportModal({
                         continue;
                       }
                       if (name.endsWith(".csv")) {
-                        const text = await zipEntry.async("text");
+                        const text = await readText(zipEntry);
                         const { h: h, rows: rows } = parseCSV(text);
                         if (name.includes("movement")) {
                           if (wlHasFullLog) continue;
@@ -5628,7 +5728,11 @@ function ExportModal({
                             return [
                               ...(prev || []),
                               ...entries.filter((n) => !ex.has(key(n))),
-                            ].sort((a, b) => a.date.localeCompare(b.date));
+                            ].sort((a, b) =>
+                              String(a.date || "").localeCompare(
+                                String(b.date || ""),
+                              ),
+                            );
                           });
                           results.push(
                             "✓ movements: " + entries.length + " entries",
@@ -5824,6 +5928,10 @@ function ExportModal({
                         results.push("✓ After photo restored (" + date + ")");
                       }
                     }
+                    wlSkippedBig &&
+                      results.push(
+                        "✗ a file in the backup was too big and was skipped",
+                      );
                     setImportStatus({
                       ok: true,
                       msg:
@@ -6853,12 +6961,19 @@ function PrivacyPopup({ onClose: onClose }) {
     ),
   );
 }
+// Saved notes that are damaged (not a list, or items without text) must not
+// stop the app opening; keep only the notes that can be shown.
+function wlCleanNotes(v) {
+  return Array.isArray(v)
+    ? v.filter((n) => n && "object" === typeof n && "string" === typeof n.text)
+    : [];
+}
 function WorkoutNotes({ workoutId: workoutId }) {
   const storageKey = "vs_workout_notes_" + (workoutId || "general");
   const [notes, setNotes] = React.useState(() => {
     try {
       const v = localStorage.getItem(storageKey);
-      return v ? JSON.parse(v) : [];
+      return v ? wlCleanNotes(JSON.parse(v)) : [];
     } catch (e) {
       return [];
     }
@@ -6866,14 +6981,20 @@ function WorkoutNotes({ workoutId: workoutId }) {
   const [text, setText] = React.useState("");
   const [dropped, setDropped] = React.useState("");
   React.useEffect(() => {
-    const h = () => {
+    const h = (e) => {
+      // Another tab of the web app saving notes arrives as a storage event.
+      if (e && "storage" === e.type && e.key !== storageKey) return;
       try {
         const v = localStorage.getItem(storageKey);
-        setNotes(v ? JSON.parse(v) : []);
+        setNotes(v ? wlCleanNotes(JSON.parse(v)) : []);
       } catch (e) {}
     };
     window.addEventListener("wl-notes-changed", h);
-    return () => window.removeEventListener("wl-notes-changed", h);
+    window.addEventListener("storage", h);
+    return () => {
+      window.removeEventListener("wl-notes-changed", h);
+      window.removeEventListener("storage", h);
+    };
   }, [storageKey]);
   const persist = (updated) => {
     setNotes(updated);
@@ -7198,7 +7319,9 @@ function evaluateBadges({
     let count = 0;
     let cur = new Date();
     cur.setHours(0, 0, 0, 0);
+    const todayYmd = localToday();
     for (const d of allActiveDates) {
+      if ("string" !== typeof d || d > todayYmd) continue;
       const dt = new Date(d + "T12:00:00");
       dt.setHours(0, 0, 0, 0);
       const diff = Math.round((cur - dt) / 864e5);
@@ -8286,7 +8409,29 @@ function WlAppLock({ children: children }) {
   const [pin, setPin] = React.useState("");
   const [err, setErr] = React.useState("");
   const hiddenAt = React.useRef(0);
-  const fails = React.useRef(0);
+  // Wrong tries are kept on the phone, so closing and reopening the app
+  // doesn't start the count of 5 again.
+  const fails = React.useRef(
+    (() => {
+      try {
+        const n = +localStorage.getItem("wl_pin_fails") || 0;
+        return Math.min(4, Math.max(0, n));
+      } catch (e) {
+        return 0;
+      }
+    })(),
+  );
+  const setFails = (n) => {
+    fails.current = n;
+    try {
+      n
+        ? localStorage.setItem("wl_pin_fails", String(n))
+        : localStorage.removeItem("wl_pin_fails");
+    } catch (e) {}
+  };
+  // A whole 4-digit PIN typed and then changed (not carried on to a 6-digit
+  // master PIN) is a wrong try too, even without pressing Unlock.
+  const typed4 = React.useRef("");
   const [waitUntil, setWaitUntil] = React.useState(() => {
     try {
       const v = +localStorage.getItem("wl_pin_wait") || 0;
@@ -8345,16 +8490,17 @@ function WlAppLock({ children: children }) {
     }
     return false;
   };
-  const submit = () => {
-    if (!pin || waitUntil > Date.now()) return;
-    if (unlock(pin)) {
-      fails.current = 0;
+  const submit = (v = pin) => {
+    typed4.current = "";
+    if (!v || waitUntil > Date.now()) return;
+    if (unlock(v)) {
+      setFails(0);
       return;
     }
-    fails.current += 1;
+    setFails(fails.current + 1);
     setPin("");
     if (fails.current >= 5) {
-      fails.current = 0;
+      setFails(0);
       const until = Date.now() + 3e4;
       setWaitUntil(until);
       try {
@@ -8427,15 +8573,23 @@ function WlAppLock({ children: children }) {
               const v = e.target.value.replace(/\D/g, "").slice(0, 6);
               setPin(v);
               setErr("");
-              if (
-                4 === v.length &&
-                !(waitUntil > Date.now()) &&
-                pinMatches(v, loadPinKey("vs_app_pin"))
-              ) {
-                fails.current = 0;
+              if (waitUntil > Date.now()) return;
+              const prev4 = typed4.current;
+              if (prev4 && !v.startsWith(prev4)) {
+                submit(prev4);
+                // Stop if that try started the wait, or the box was being
+                // cleared; a new whole PIN typed over it is checked below.
+                if (0 === fails.current || v.length < 4) return;
+                setPin(v);
+              }
+              if (4 !== v.length) return;
+              if (pinMatches(v, loadPinKey("vs_app_pin"))) {
+                typed4.current = "";
+                setFails(0);
                 setLocked(false);
                 setPin("");
-              }
+              } else if (loadPinKey("vs_master_pin")) typed4.current = v;
+              else submit(v);
             },
             onKeyDown: (e) => {
               "Enter" === e.key && submit();
@@ -8520,7 +8674,14 @@ function App() {
   });
   const [weights, setWeights] = useStorage("ft_weights", []);
   const [measurements, setMeasurements] = useStorage("ft_measurements", []);
-  const [workouts, setWorkouts] = useStorage("ft_workouts", []);
+  const [workouts, setWorkouts] = useStorage("ft_workouts", [], (list) =>
+    list.filter(
+      (w) =>
+        "object" === typeof w &&
+        !Array.isArray(w) &&
+        (null == w.date || "string" === typeof w.date),
+    ),
+  );
   const [profile, setProfile] = useStorage("ft_profile", {
     gender: "",
     heightIn: "",
