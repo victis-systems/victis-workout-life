@@ -1,0 +1,65 @@
+# Workout Life Privacy Policy
+
+Last updated: December 7, 2026
+
+Workout Life is a free Android app from Victis. This page explains what happens to the information you put into it. The short version: it stays on your phone.
+
+## What the app keeps
+
+Workout Life saves what you enter so it's still there the next time you open it:
+
+- The movement you log: type, date, minutes and how it felt
+- Your session notes
+- Circuit timer settings
+- Your settings, such as units and light or dark mode
+- Your PIN, saved only in a scrambled (hashed) form, never the PIN itself
+
+Some settings screens also offer optional personal details, such as your age or weight. If you fill them in, they're kept the same way.
+
+All of this is stored only on your phone, inside the app's own storage. It isn't sent to Victis or anyone else.
+
+## What we don't do
+
+- No account or sign-in.
+- No ads.
+- No analytics, tracking or crash-reporting tools.
+- No selling or sharing of your information. We never receive it, so there's nothing to sell or share.
+
+Victis has no server that stores your data. Google Play gives every developer combined statistics about their apps, such as install counts and crash rates. Those come from Google, not from Workout Life, and don't include anything you've entered.
+
+## Internet use
+
+The internet permission is optional and is only ever used to send a bug report you write. Nothing else in the app goes online, and your data stays on your phone. The tools the app uses for backups and spreadsheet export are built into the app. Something goes online only when you send a bug report or tap a link:
+
+- **Report a bug.** Report a bug sends your words, the app version and the Android version to the Victis bug intake (bugs.victis.systems), only when you tap Send. The report holds only what the Report a bug screen shows: no name, email, location or anything that identifies you or your phone. With no connection it waits on your phone and sends by itself once you're back online.
+- **Links you tap.** The Victis logo shows a link to Dollar Donation Club, an outside website. These open outside Workout Life, in your phone's browser. Once you're there, that site's own privacy policy applies.
+
+## The web version
+
+You can also open Workout Life in your phone's browser at https://workout-life.victis.systems/ and add it to your home screen. It's the same app.
+
+- **Getting the app.** The first time you open the page, and when an update is out, your browser downloads Workout Life's files from Victis's site, which Cloudflare hosts. Like any website, Cloudflare sees that request, including your IP address and the kind of browser you use. Victis doesn't turn on logs or visitor statistics for this site and keeps no record of who visits. Once it's loaded, the app works with no connection.
+- **Your data.** What you enter is saved only in your browser's storage on your phone, and isn't sent to Victis or anyone else. It's kept apart from the Android app, so the two don't share entries. Backups and exports are files your browser saves on your phone, and Victis never receives a copy.
+- **Deleting your data.** To erase everything from the web version, clear this site's data in your browser's settings. In Chrome that's Settings, then Site settings, then All sites, then workout-life.victis.systems, then Delete data. Removing the home-screen icon alone doesn't delete it.
+
+## Your backups
+
+When you make a backup or an export, Workout Life opens Android's save screen and you choose where the file goes, such as a folder on your phone. From there you can copy it to a computer or a memory card. Victis never receives a copy. A backup holds everything you've entered and isn't password protected, so keep it somewhere you trust.
+
+Android's automatic Google backup is turned off for Workout Life, so your data isn't copied to Google's cloud. If you set up a new phone with a direct phone-to-phone transfer, your Workout Life data can move across with it.
+
+## Deleting your data
+
+You can delete entries in the app at any time. To erase everything, open your phone's Settings, go to Apps, then Workout Life, then Storage, and tap Clear storage. Uninstalling the app does the same. Because we never had a copy, there's nothing for us to delete on our end. Backup files you've saved elsewhere stay until you delete them.
+
+## Children
+
+Workout Life is made for adults and isn't directed to children. It doesn't collect information from anyone, of any age.
+
+## Changes to this policy
+
+If this policy changes, we'll update this page and the date at the top. If Workout Life ever starts sending information off your phone, we'll say so here and in the app before it happens.
+
+## Contact
+
+Questions about this policy? Use the contact email on Workout Life's Google Play page.
