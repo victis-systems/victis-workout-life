@@ -387,6 +387,30 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
 function victisAppLabel() {
   return "Workout Life";
 }
+// The small "Created by Victis Systems" line at the bottom of the main screen.
+// A plain link: the phone's browser opens it (Capacitor hands any outside
+// address to the browser), so the app itself needs no internet for it.
+function victisCreatedBy() {
+  return React.createElement(
+    "div",
+    { className: "victis-created-by", style: { marginTop: 8, lineHeight: 1.5 } },
+    React.createElement(
+      "a",
+      {
+        href: "https://victis.systems",
+        target: "_blank",
+        rel: "noopener noreferrer",
+        style: {
+          color: "var(--c-muted)",
+          textDecoration: "underline",
+          display: "inline-block",
+          padding: "6px 4px",
+        },
+      },
+      "Created by Victis Systems",
+    ),
+  );
+}
 function getPronouns(profile) {
   const id = (profile?.genderIdentity || profile?.gender || "").toLowerCase();
   if ("female" === id)
@@ -9606,6 +9630,7 @@ function App() {
           " v",
           "1.0.0",
         ),
+        victisCreatedBy(),
       ),
       MOBILE_NAV_TABS.length > 1 &&
         React.createElement(
