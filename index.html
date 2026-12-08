@@ -348,6 +348,12 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
 <!-- Report a bug: the one thing in the app that goes online, and only when the person taps Send. -->
 <script src="victis-report-bug.js"></script>
 <script>try{VictisReportBug.init({app:"Workout Life",name:"Workout Life",version:"1.0.0"});}catch(e){console.error("Report a bug failed to start:",e);}</script>
+<!-- Delete protection: an optional delete PIN and Recently deleted (30 days), on this phone only. No network. -->
+<script src="victis-delete-guard.js"></script>
+<script>
+  // Android Back closes a Delete protection sheet first.
+  window.addEventListener("victisandroidback",function(e){ try{ if(window.VictisDeleteGuard&&window.VictisDeleteGuard.back()) e.preventDefault(); }catch(x){} });
+</script>
 <script>
   // window.storage: localStorage first; photos and anything too big for localStorage go to IndexedDB
   window.victisIDB=(function(){
@@ -1815,6 +1821,144 @@ function victisSaveFailed(key) {
     }, 9e3);
   } catch (e) {}
 }
+// ---- Delete protection (victis-delete-guard.js, the _kits/delete-guard kit) ----
+// Derek, 2026-12-08: "Add it to all apps". Before anything is deleted: the
+// delete PIN when one is set, then a copy in Recently deleted for 30 days, on
+// this phone only. If the copy can't be kept, nothing is deleted. The app-lock
+// PIN, master PIN and kid mode stay exactly as they were; this sits beside them.
+function vdg() {
+  return window.VictisDeleteGuard || null;
+}
+/** Asks the delete PIN (when one is set), then keeps `payload` in Recently
+ *  deleted. Resolves { id } when the delete may go ahead, or null when it mustn't. */
+function guardDelete(what, kind, label, payload, action) {
+  const g = vdg();
+  if (!g) return Promise.resolve({ id: null });
+  return g.allow({ what: what, action: action }).then((ok) => {
+    if (!ok) return null;
+    if (!kind) return { id: null };
+    return vdgKeep(kind, label, payload);
+  });
+}
+/** Keeps a copy without asking the PIN (a save that pushes the oldest note out).
+ *  Returns { id }, or null after saying it couldn't be kept. */
+function vdgKeep(kind, label, payload) {
+  const g = vdg();
+  if (!g) return { id: null };
+  try {
+    return { id: g.keep({ kind: kind, label: String(label).slice(0, 200), data: payload }) };
+  } catch (err) {
+    victisNotice(err.message);
+    return null;
+  }
+}
+/** Drops the Recently deleted copy when the delete didn't happen after all. */
+function unkeep(gd) {
+  const g = vdg();
+  if (g && gd && gd.id) {
+    try {
+      g.remove(gd.id);
+    } catch (e) {}
+  }
+}
+/** Changes a saved list and tells the screens showing it to load it again. */
+function vdgPut(key, change) {
+  return Promise.resolve(window.storage.get(key)).then((r) => {
+    let cur = null;
+    try {
+      cur = r ? JSON.parse(r.value) : null;
+    } catch (e) {}
+    const text = JSON.stringify(change(cur));
+    return Promise.resolve(window.storage.set(key, text)).then((ok) => {
+      if (!ok) return false;
+      try {
+        window.dispatchEvent(new StorageEvent("storage", { key: key, newValue: text }));
+      } catch (e) {}
+      return true;
+    });
+  });
+}
+/** Brings back one thing from Recently deleted: { key, item, index } goes back
+ *  into its saved list where it was. Already there (an Undo put it back): left alone. */
+function vdgRestore(item) {
+  const d = (item && item.data) || {};
+  if ("string" !== typeof d.key || !d.item || "object" !== typeof d.item) return false;
+  const same = JSON.stringify(d.item);
+  return vdgPut(d.key, (cur) => {
+    const list = Array.isArray(cur) ? cur.slice() : [];
+    if (list.some((x) => JSON.stringify(x) === same)) return list;
+    const at = "number" === typeof d.index && d.index >= 0 ? Math.min(d.index, list.length) : list.length;
+    list.splice(at, 0, d.item);
+    return list;
+  }).catch(() => false);
+}
+if (vdg()) vdg().init({ app: "victis-workout-life", name: "Workout Life", restore: vdgRestore });
+/** The Delete protection card in Settings → Data, next to Report a bug. */
+function VdgCard() {
+  const [, setTick] = useState(0);
+  const g = vdg();
+  if (!g) return null;
+  const s = g.status();
+  const after = () => setTick((t) => t + 1);
+  const btn = {
+    minHeight: 48,
+    padding: "0 14px",
+    background: "transparent",
+    border: "1px solid var(--c-border)",
+    borderRadius: 8,
+    color: "var(--c-primary)",
+    fontSize: 13,
+    fontWeight: 600,
+    cursor: "pointer",
+  };
+  return React.createElement(
+    "div",
+    {
+      id: "guard-card",
+      style: {
+        marginTop: 16,
+        padding: "14px 16px",
+        background: "var(--c-bg-sec)",
+        border: "1px solid var(--c-border-soft)",
+        borderRadius: 12,
+        textAlign: "left",
+      },
+    },
+    React.createElement(
+      "div",
+      { style: { fontSize: 15, fontWeight: 600, color: "var(--c-text)", marginBottom: 4 } },
+      "Delete protection",
+    ),
+    React.createElement(
+      "div",
+      { style: { fontSize: 13, color: "var(--c-muted)", lineHeight: 1.5, marginBottom: 6 } },
+      "An optional PIN before anything is deleted, and Recently deleted keeps what you delete for 30 days, on this phone only.",
+    ),
+    React.createElement(
+      "div",
+      { style: { fontSize: 13, color: "var(--c-muted)", marginBottom: 10 } },
+      (s.pin ? "Delete PIN is on." : "Delete PIN is off.") +
+        " " +
+        (s.kept
+          ? s.kept + (1 === s.kept ? " thing" : " things") + " in Recently deleted."
+          : "Nothing in Recently deleted."),
+    ),
+    React.createElement(
+      "div",
+      { style: { display: "flex", gap: 8, flexWrap: "wrap" } },
+      React.createElement(
+        "button",
+        { "data-act": "guard-settings", onClick: () => g.openSettings().then(after), style: btn },
+        "Delete protection",
+      ),
+      React.createElement(
+        "button",
+        { "data-act": "guard-trash", onClick: () => g.openTrash().then(after), style: btn },
+        "Recently deleted",
+      ),
+    ),
+  );
+}
 // Saved data of the wrong shape (damaged storage, an old version, another tab
 // mid-write) must not stop the app opening: keep the default instead, drop list
 // items that are empty, and let `clean` drop items the screens can't show.
@@ -1959,19 +2103,33 @@ function Workouts({
     }
     return count;
   })();
+  // Delete protection: the delete PIN (when one is set), then a copy in
+  // Recently deleted, then the entry goes.
   const removeEntry = (entry) =>
-    setWorkouts((prev) =>
-      (prev || []).filter(
-        (w) =>
-          w !== entry &&
-          !(
-            null != entry.id &&
-            w &&
-            w.id === entry.id &&
-            w.date === entry.date
-          ),
-      ),
-    );
+    guardDelete(
+      "this " + (typeOf(entry.type)?.label || "workout").toLowerCase() + " entry",
+      "workout",
+      "Workout: " +
+        [typeOf(entry.type)?.label || entry.type || "Entry", detail(entry)].filter(Boolean).join(", ") +
+        " (" +
+        wlNiceDate(entry.date) +
+        ")",
+      { key: "ft_workouts", item: entry, index: (workouts || []).indexOf(entry) },
+    ).then((gd) => {
+      if (!gd) return;
+      setWorkouts((prev) =>
+        (prev || []).filter(
+          (w) =>
+            w !== entry &&
+            !(
+              null != entry.id &&
+              w &&
+              w.id === entry.id &&
+              w.date === entry.date
+            ),
+        ),
+      );
+    });
   const history = [...all]
     .filter((w) => w && w.date)
     .sort((a, b) => b.date.localeCompare(a.date) || (b.id || 0) - (a.id || 0))
@@ -3459,6 +3617,7 @@ function ProfileSetup({
                 "Report a bug",
               ),
             ),
+            React.createElement(VdgCard, null),
             (appPin || masterPin) &&
               !(kidFriendlyMode && masterPin && !masterUnlocked) &&
               React.createElement(
@@ -5129,6 +5288,27 @@ function ProfileSetup({
                     marginBottom: 8,
                   },
                 },
+                "Delete Protection",
+              ),
+              React.createElement(
+                "div",
+                { style: { color: "var(--c-muted)" } },
+                "Delete protection: an optional PIN before anything is deleted, and Recently deleted keeps what you delete for 30 days, on this phone only. Both are in Settings → Data.",
+              ),
+            ),
+            React.createElement(
+              "div",
+              { style: { marginBottom: 20 } },
+              React.createElement(
+                "div",
+                {
+                  style: {
+                    fontSize: 14,
+                    fontWeight: 600,
+                    color: "var(--c-primary)",
+                    marginBottom: 8,
+                  },
+                },
                 "Who Sees It",
               ),
               React.createElement(
@@ -5756,6 +5936,20 @@ function ExportModal({
                                 ),
                               )
                               .slice(0, 20);
+                            // Notes of yours pushed past the last 20 wait in
+                            // Recently deleted; if they can't, none are added.
+                            if (
+                              !wlKeepPushedOut(
+                                "vs_workout_notes_general",
+                                cur.filter((n) => !merged.includes(n)),
+                                merged.length,
+                              )
+                            ) {
+                              results.push(
+                                "✗ session notes: not added, so none of yours were removed",
+                              );
+                              continue;
+                            }
                             localStorage.setItem(
                               "vs_workout_notes_general",
                               JSON.stringify(merged),
@@ -7049,6 +7243,30 @@ function wlCleanNotes(v) {
     ? v.filter((n) => n && "object" === typeof n && "string" === typeof n.text)
     : [];
 }
+function wlNoteLabel(n) {
+  return (
+    "Session note: " +
+    String(n.text || "").slice(0, 80) +
+    " (" +
+    wlNiceDate(n.date) +
+    (n.time ? ", " + n.time : "") +
+    ")"
+  );
+}
+/** Keeps notes a save pushes past the last 20 in Recently deleted (no PIN: the
+ *  person is saving, not deleting). False when they couldn't be kept. */
+function wlKeepPushedOut(key, removed, from) {
+  const kept = [];
+  for (let i = 0; i < removed.length; i++) {
+    const gd = vdgKeep("note", wlNoteLabel(removed[i]), { key: key, item: removed[i], index: from + i });
+    if (!gd) {
+      kept.forEach(unkeep);
+      return false;
+    }
+    kept.push(gd);
+  }
+  return true;
+}
 function WorkoutNotes({ workoutId: workoutId }) {
   const storageKey = "vs_workout_notes_" + (workoutId || "general");
   const [notes, setNotes] = React.useState(() => {
@@ -7086,8 +7304,17 @@ function WorkoutNotes({ workoutId: workoutId }) {
     }
   };
   const del = (idx) => {
-    persist(notes.filter((_, i) => i !== idx));
-    setDropped("");
+    const gone = notes[idx];
+    if (!gone) return;
+    guardDelete("this note", "note", wlNoteLabel(gone), {
+      key: storageKey,
+      item: gone,
+      index: idx,
+    }).then((gd) => {
+      if (!gd) return;
+      persist(notes.filter((_, i) => i !== idx));
+      setDropped("");
+    });
   };
   const full = notes.length >= 20;
   return React.createElement(
@@ -7171,6 +7398,9 @@ function WorkoutNotes({ workoutId: workoutId }) {
             };
             const all = [note, ...notes];
             const removed = all.slice(20);
+            // The oldest note pushed out waits in Recently deleted too. If
+            // it can't be kept there, nothing is saved or removed.
+            if (!wlKeepPushedOut(storageKey, removed, 20)) return;
             persist(all.slice(0, 20));
             setDropped(
               removed.length
