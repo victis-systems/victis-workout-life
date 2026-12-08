@@ -1,4 +1,4 @@
-Workout Life is a simple log for the movement you do. There's no account, no tracking and no internet needed. You log it yourself, and your streak shows the habit forming.
+Workout Life is a free, simple log for the movement you do. There's no account, no tracking and no internet needed. You log it yourself, and your streak shows the habit forming.
 
 Tap what you did, put in the minutes and how it felt. That's it.
 
@@ -32,6 +32,10 @@ Based on a search of F-Droid's public library on 12/4/2026, we found no other ex
 NON-FREE NETWORK SERVICES
 
 Report a bug sends your words, the app version and the Android version to the Victis bug intake (bugs.victis.systems), only when you tap Send. The intake's code isn't open source. Nothing else in the app goes online.
+
+FREE
+
+Workout Life is free. There's nothing to buy and no subscription.
 
 Workout Life is a simple log, not medical advice. If you have health concerns, check with a doctor before starting something new.
 
