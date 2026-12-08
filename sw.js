@@ -1,4 +1,4 @@
-const CACHE = "victis-workout-life-20261208_dg";
+const CACHE = "victis-workout-life-20261208_dg2";
 const SHELL = ["./", "index.html", "manifest.json", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "jszip.min.js", "victis-report-bug.js", "victis-delete-guard.js", "fonts/Inter-Regular.woff2", "fonts/Inter-Medium.woff2", "fonts/Inter-SemiBold.woff2", "fonts/Inter-Bold.woff2"];
 
 self.addEventListener("install", (event) => {
