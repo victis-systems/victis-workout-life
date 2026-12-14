@@ -423,7 +423,7 @@ function victisCreatedBy() {
           color: "var(--c-muted)",
           textDecoration: "underline",
           display: "inline-block",
-          padding: "6px 4px",
+          padding: "15px 8px",
         },
       },
       "Created by Victis Systems",
@@ -2301,7 +2301,14 @@ function Workouts({
       "rest" !== moveType &&
         React.createElement(
           "div",
-          { style: { display: "flex", gap: 8, marginBottom: 12 } },
+          {
+            style: {
+              display: "flex",
+              gap: 8,
+              marginBottom: 12,
+              alignItems: "flex-end",
+            },
+          },
           React.createElement("input", {
             type: "number",
             inputMode: "numeric",
@@ -2328,8 +2335,20 @@ function Workouts({
           }),
           React.createElement(
             "div",
-            { style: { display: "flex", gap: 6 } },
-            ["Good", "Okay", "Tough"].map((f) =>
+            {
+              role: "group",
+              "aria-label": "How did it feel?",
+              style: { display: "flex", flexDirection: "column", gap: 4 },
+            },
+            React.createElement(
+              "div",
+              { style: { fontSize: 13, color: "var(--c-muted)" } },
+              "How did it feel?",
+            ),
+            React.createElement(
+              "div",
+              { style: { display: "flex", gap: 6 } },
+              ["Good", "Okay", "Tough"].map((f) =>
               React.createElement(
                 "button",
                 {
@@ -2350,6 +2369,7 @@ function Workouts({
                   },
                 },
                 f,
+              ),
               ),
             ),
           ),
